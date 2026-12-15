@@ -19,17 +19,23 @@ const applyVercelResponseHelpers = (res) => {
   return res;
 };
 
-const razorpayApiDevMiddleware = () => ({
-  name: "razorpay-api-dev-middleware",
+const apiDevMiddleware = () => ({
+  name: "api-dev-middleware",
   apply: "serve",
   configureServer(server) {
     server.middlewares.use(async (req, res, next) => {
       const url = req?.url || "";
-      if (!url.startsWith("/api/razorpay/")) return next();
+      const isYouTube = url.split("?")[0] === "/api/youtube";
+      if (!isYouTube && !url.startsWith("/api/razorpay/")) return next();
 
       applyVercelResponseHelpers(res);
 
       try {
+        if (isYouTube) {
+          const mod = await import("./api/youtube.js");
+          return await mod.default(req, res);
+        }
+
         if (url.startsWith("/api/razorpay/create-order")) {
           const mod = await import("./api/razorpay/create-order.js");
           return mod.default(req, res);
@@ -56,7 +62,7 @@ export default defineConfig(({ mode }) => {
     env.VITE_DEV_API_PROXY_TARGET || env.VITE_BACKEND_URL || "http://localhost:3000";
 
   return {
-    plugins: [react(), tailwindcss(), razorpayApiDevMiddleware()],
+    plugins: [react(), tailwindcss(), apiDevMiddleware()],
     server: {
       proxy: {
         "/api/social-work": {
