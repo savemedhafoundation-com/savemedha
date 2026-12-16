@@ -27,7 +27,6 @@ function preparePublication(book, index) {
   return {
     ...publication,
     cover: PUBLICATION_COVERS[publication.cover] || publication.cover,
-    downloadLink: book?.pdfDownloadUrl || publication.downloadLink,
   };
 }
 

@@ -1,3 +1,11 @@
+// Match web-optimized PDFs by upload filename so a new upload never uses an old copy.
+// Vite includes only the URLs here. The browser fetches the selected book on demand.
+const webPdfs = import.meta.glob("../assets/ebook/pdfs/*.pdf", {
+  eager: true,
+  query: "?url",
+  import: "default",
+});
+
 const extractArray = (candidate, seen = new Set()) => {
   if (!candidate || seen.has(candidate)) return [];
   if (Array.isArray(candidate)) return candidate;
@@ -84,6 +92,8 @@ export const normalizeEbook = (book, index = 0) => {
   const title = book?.title || "Untitled E-Book";
   const slug = getEbookSlug({ ...book, _id: id, id, title });
   const viewLink = resolveViewLink(book);
+  const filename = typeof viewLink === "string" ? viewLink.split(/[?#]/, 1)[0].split("/").pop() : "";
+  const webPdf = webPdfs[`../assets/ebook/pdfs/${filename}`];
 
   const pagesValue = book?.pages || book?.pageCount;
   const pages = pagesValue ? `${pagesValue} pages` : "";
@@ -102,8 +112,8 @@ export const normalizeEbook = (book, index = 0) => {
       "Save Medha Foundation",
     desc: book?.description || book?.desc || "",
     cover: resolveCoverImage(book),
-    viewLink,
-    downloadLink: resolveDownloadLink(book, viewLink),
+    viewLink: webPdf || viewLink,
+    downloadLink: webPdf || resolveDownloadLink(book, viewLink),
     readLink: slug ? `/ebook/read/${slug}` : "",
     pages,
     readTime: book?.readTime || book?.duration || "",
